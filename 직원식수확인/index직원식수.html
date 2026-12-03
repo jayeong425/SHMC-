@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>직원식 체크</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f5f3ee; --surface:#ffffff; --text:#22262b; --muted:#6f767e; --line:#e3e0d8;
+  --b:#e8a317; --l:#2f8f6b; --s:#d9567a; --d:#3d63c9; --sel:#22262b;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#16181b; --surface:#202327; --text:#eceae4; --muted:#9aa0a6; --line:#33373c;
+    --b:#f0b83a; --l:#4fb88e; --s:#ee7a9a; --d:#7b9cf0; --sel:#eceae4; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16181b; --surface:#202327; --text:#eceae4; --muted:#9aa0a6; --line:#33373c;
+  --b:#f0b83a; --l:#4fb88e; --s:#ee7a9a; --d:#7b9cf0; --sel:#eceae4; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:480px;margin:0 auto;padding:16px 14px 40px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{font-size:22px;margin:0;font-weight:800;letter-spacing:-.02em}
+.nav{display:flex;align-items:center;gap:6px}
+.nav button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:18px;cursor:pointer}
+.nav .month{font-weight:700;min-width:104px;text-align:center;font-size:16px}
+.today-btn{margin:0 0 10px auto;display:block;background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;text-decoration:underline;padding:4px}
+.cal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 8px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow{text-align:center;font-size:12px;color:var(--muted);padding:4px 0}
+.dow:first-child{color:var(--s)}
+.cell{aspect-ratio:1/1.12;border:1.5px solid transparent;border-radius:10px;background:none;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:5px 2px 6px;cursor:pointer;font:inherit}
+.cell.empty{visibility:hidden;pointer-events:none}
+.cell .n{font-size:13px;font-weight:600}
+.cell.sun .n{color:var(--s)}
+.cell.today .n{background:var(--text);color:var(--surface);border-radius:999px;min-width:20px;height:20px;line-height:20px;text-align:center;padding:0 4px}
+.cell.sel{border-color:var(--sel);background:color-mix(in srgb,var(--sel) 8%,transparent)}
+.dots{display:grid;grid-template-columns:repeat(2,8px);gap:3px}
+.dot{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--line)}
+.dot.on.b{background:var(--b);border-color:var(--b)}
+.dot.on.l{background:var(--l);border-color:var(--l)}
+.dot.on.s{background:var(--s);border-color:var(--s)}
+.dot.on.d{background:var(--d);border-color:var(--d)}
+.legend{display:flex;justify-content:center;gap:12px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.panel{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.panel h2{font-size:16px;margin:0 0 10px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.panel h2 button{font-size:12px;font-weight:500;color:var(--muted);background:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer}
+.meals{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.meal{height:56px;border-radius:12px;border:1.5px solid var(--line);background:none;color:var(--text);font:inherit;font-size:16px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.meal .box{width:18px;height:18px;border-radius:5px;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;color:#fff}
+.meal.on{color:#fff;border-color:transparent}
+.meal.on .box{border-color:#fff;background:rgba(255,255,255,.25)}
+.meal.b.on{background:var(--b);color:#22262b}.meal.b.on .box{border-color:#22262b;color:#22262b;background:none}
+.meal.l.on{background:var(--l)}
+.meal.s.on{background:var(--s)}
+.meal.d.on{background:var(--d)}
+.sum{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.sum h2{font-size:16px;margin:0 0 10px;font-weight:700}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:10px;font-size:14px}
+.bar{height:10px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar span{display:block;height:100%;border-radius:999px;transition:width .25s}
+.row b{text-align:right;font-variant-numeric:tabular-nums}
+.total{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+.total strong{color:var(--text);font-size:18px}
+.foot{text-align:center;font-size:12px;color:var(--muted);margin-top:14px}
+button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.bar span{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>직원식 체크</h1>
+    <div class="nav">
+      <button id="prev" aria-label="이전 달">‹</button>
+      <div class="month" id="monthLabel"></div>
+      <button id="next" aria-label="다음 달">›</button>
+    </div>
+  </header>
+  <button class="today-btn" id="goToday">오늘로 이동</button>
+
+  <section class="cal">
+    <div class="grid" id="dow"></div>
+    <div class="grid" id="days"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="panel">
+    <h2><span id="selLabel"></span><button id="allBtn">전체 선택</button></h2>
+    <div class="meals" id="meals"></div>
+  </section>
+
+  <section class="sum">
+    <h2 id="sumTitle"></h2>
+    <div class="rows" id="rows"></div>
+    <div class="total"><span>이번 달 총 식사</span><strong id="totalN">0끼</strong></div>
+  </section>
+
+  <p class="foot">기록은 이 기기의 브라우저에 저장돼요.</p>
+</div>
+
+<script>
+const MEALS=[{k:'b',name:'아침'},{k:'l',name:'점심'},{k:'s',name:'간식'},{k:'d',name:'저녁'}];
+const KEY='staffMeals_v1';
+let data={};
+try{data=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){data={}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+
+const pad=n=>String(n).padStart(2,'0');
+const keyOf=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+const now=new Date();
+let view={y:now.getFullYear(),m:now.getMonth()};
+let sel=keyOf(now.getFullYear(),now.getMonth(),now.getDate());
+const todayKey=sel;
+const $=id=>document.getElementById(id);
+
+$('dow').innerHTML=['일','월','화','수','목','금','토'].map(d=>`<div class="dow">${d}</div>`).join('');
+$('legend').innerHTML=MEALS.map(x=>`<span><i style="background:var(--${x.k})"></i>${x.name}</span>`).join('');
+$('meals').innerHTML=MEALS.map(x=>`<button class="meal ${x.k}" data-k="${x.k}"><span class="box"></span>${x.name}</button>`).join('');
+
+function render(){
+  const {y,m}=view;
+  $('monthLabel').textContent=`${y}년 ${m+1}월`;
+  const first=new Date(y,m,1).getDay();
+  const last=new Date(y,m+1,0).getDate();
+  let h='';
+  for(let i=0;i<first;i++)h+='<div class="cell empty"></div>';
+  for(let d=1;d<=last;d++){
+    const k=keyOf(y,m,d), eaten=data[k]||[];
+    const dow=new Date(y,m,d).getDay();
+    h+=`<button class="cell${dow===0?' sun':''}${k===todayKey?' today':''}${k===sel?' sel':''}" data-date="${k}" aria-label="${m+1}월 ${d}일">
+      <span class="n">${d}</span>
+      <span class="dots">${MEALS.map(x=>`<span class="dot ${x.k}${eaten.includes(x.k)?' on':''}"></span>`).join('')}</span>
+    </button>`;
+  }
+  $('days').innerHTML=h;
+  renderPanel();
+  renderSummary();
+}
+function renderPanel(){
+  const [y,m,d]=sel.split('-').map(Number);
+  const dow=['일','월','화','수','목','금','토'][new Date(y,m-1,d).getDay()];
+  $('selLabel').textContent=`${m}월 ${d}일 (${dow})`;
+  const eaten=data[sel]||[];
+  document.querySelectorAll('.meal').forEach(b=>{
+    const on=eaten.includes(b.dataset.k);
+    b.classList.toggle('on',on);
+    b.setAttribute('aria-pressed',on);
+    b.querySelector('.box').textContent=on?'✓':'';
+  });
+  $('allBtn').textContent=eaten.length===4?'전체 해제':'전체 선택';
+}
+function renderSummary(){
+  const {y,m}=view;
+  const prefix=`${y}-${pad(m+1)}-`;
+  const counts={b:0,l:0,s:0,d:0};
+  Object.keys(data).forEach(k=>{if(k.startsWith(prefix))(data[k]||[]).forEach(x=>{if(x in counts)counts[x]++})});
+  const last=new Date(y,m+1,0).getDate();
+  const total=Object.values(counts).reduce((a,b)=>a+b,0);
+  $('sumTitle').textContent=`${m+1}월 식사 현황`;
+  $('rows').innerHTML=MEALS.map(x=>`<div class="row"><span>${x.name}</span><div class="bar"><span style="width:${counts[x.k]/last*100}%;background:var(--${x.k})"></span></div><b>${counts[x.k]}회</b></div>`).join('');
+  $('totalN').textContent=`${total}끼`;
+}
+function toggle(k){
+  const cur=new Set(data[sel]||[]);
+  cur.has(k)?cur.delete(k):cur.add(k);
+  const arr=MEALS.map(x=>x.k).filter(x=>cur.has(x));
+  if(arr.length)data[sel]=arr;else delete data[sel];
+  save();render();
+}
+$('days').addEventListener('click',e=>{
+  const c=e.target.closest('.cell[data-date]');if(!c)return;
+  sel=c.dataset.date;render();
+});
+$('meals').addEventListener('click',e=>{
+  const b=e.target.closest('.meal');if(b)toggle(b.dataset.k);
+});
+$('allBtn').addEventListener('click',()=>{
+  if((data[sel]||[]).length===4)delete data[sel];else data[sel]=MEALS.map(x=>x.k);
+  save();render();
+});
+function go(delta){
+  let m=view.m+delta,y=view.y;
+  if(m<0){m=11;y--}else if(m>11){m=0;y++}
+  view={y,m};
+  const [sy,sm]=sel.split('-').map(Number);
+  if(sy!==y||sm!==m+1)sel=keyOf(y,m,1);
+  render();
+}
+$('prev').onclick=()=>go(-1);
+$('next').onclick=()=>go(1);
+$('goToday').onclick=()=>{view={y:now.getFullYear(),m:now.getMonth()};sel=todayKey;render()};
+render();
+</script>
+</body>
+</html>
