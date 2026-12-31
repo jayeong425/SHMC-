@@ -3,12 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="환자확인">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="icon" href="icon.png">
 <title>2026 환자확인 모니터링 기록지</title>
 <style>
 :root{--bg:#eef2f7;--card:#fff;--ink:#1c2b3a;--mute:#667789;--pri:#1b5f9e;--pri-ink:#fff;--line:#cfd8e3;--warn:#c8431b;--ok:#17794a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -57,6 +51,9 @@ textarea{min-height:76px;resize:vertical}
 .opts .opt{min-height:78px;font-size:12.5px;gap:6px;padding:0 2px}
 .opts .opt b{width:40px;height:40px;font-size:16px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;border-width:1.5px}
 section.c{padding:16px 14px}section.c h2{margin:0 0 14px}
+.opts[data-k=job]{grid-template-columns:repeat(4,1fr)}
+.opts .opt{min-width:0;overflow-wrap:anywhere;word-break:keep-all}
+#subtxt{margin-top:10px}
 .hint{font-size:12px;color:var(--mute);margin:0 0 8px}
 .save{width:100%;padding:15px;border:0;border-radius:12px;background:var(--pri);color:var(--pri-ink);font:inherit;font-weight:700;font-size:17px}
 .err{color:var(--warn);font-size:14px;margin:8px 0 0;min-height:20px;text-align:center}
@@ -100,6 +97,7 @@ textarea.out{font-size:12px;min-height:110px}
 <p class="hint">엑셀 파일로 저장하거나, 복사해서 엑셀에 붙여넣을 수 있습니다.</p><div class="row" style="margin-bottom:8px"><button id="xls">엑셀 다운로드 (기록지 양식)</button></div>
 <div class="row"><button id="copy">전체 복사</button></div>
 <textarea class="out" id="out" readonly hidden></textarea></section>
+<section class="c"><h2>백업 / 불러오기</h2><p class="hint">기록을 파일로 저장해 두었다가 다른 주소나 새 휴대폰에서 불러올 수 있습니다. 불러오면 기존 기록에 합쳐지고, 이미 있는 기록은 중복되지 않습니다.</p><div class="row"><button id="bkSave">백업 저장</button><button id="bkLoad">백업 불러오기</button></div><input type="file" id="bkFile" accept=".json,application/json" hidden><div class="row" style="margin-top:8px"><button id="bkCopy">백업 내용 복사</button><button id="bkPaste">붙여넣은 내용 불러오기</button></div><textarea class="out" id="bkText" placeholder="파일 선택이 안 될 때: 다른 기기에서 ‘백업 내용 복사’ 후 여기에 붙여넣고 ‘붙여넣은 내용 불러오기’를 누르세요"></textarea></section>
 <section class="c"><h2>기록 삭제</h2><p class="hint">삭제할 기간을 선택하세요. 하루만 삭제하려면 같은 날짜를 선택합니다.</p><div class="dr"><input type="date" id="d1"><span>~</span><input type="date" id="d2"></div><div class="row" style="margin-top:10px"><button id="delr">선택 기간 삭제</button><button id="clear">전체 삭제</button></div></section>
 <p class="note">기록은 이 기기의 브라우저에만 저장됩니다. 여러 명의 기록을 합치려면 각자 복사하여 취합하세요.</p>
 </div>
@@ -108,15 +106,8 @@ textarea.out{font-size:12px;min-height:110px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script>
-/* GitHub Pages용: 일반 브라우저 다운로드로 저장 */
-window.claude=window.claude||{use:async()=>({save:async({filename,data})=>{
- const t=/\.xlsx$/.test(filename)?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":"text/csv;charset=utf-8";
- const u=URL.createObjectURL(new Blob([data],{type:t})),a=document.createElement("a");
- a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}})};
-</script>
-<script>
 const F=[
-{k:"place",t:"장소",req:1,o:["병동","중환자실","응급실","내시경실","인공신장실","외래","검사실","약제팀","수술실","혈관조영실","재활치료실","기타"],other:12,sub:{1:["5병동","6병동","7병동","8병동","9병동","10병동","11병동","12병동","13병동"],2:["1중환자실","2중환자실","3중환자실"]},extra:{k:"detail",ph:"상세장소 (선택 입력)"}},
+{k:"place",t:"장소",req:1,o:["병동","중환자실","응급실","내시경실","인공신장실","외래","검사실","영상의학팀","수술실","혈관조영실","재활치료실","기타"],other:12,sub:{1:["5병동","6병동","7병동","8병동","9병동","10병동","11병동","12병동","13병동"],2:["1중환자실","2중환자실","3중환자실"],6:["일반검진","종합검진","원무팀","진료과"],7:["채혈실","외래 검사실"]},subTxt:{6:{"진료과":"진료과명 입력 (선택)"},7:{"외래 검사실":"검사실명 입력 (선택)"}},extra:{k:"detail",ph:"상세장소 (선택 입력)"}},
 {k:"job",t:"직종",req:1,o:["의사","간호사","간호조무사","임상병리사","방사선사","물리/작업치료사","이송직원","행정직","약사","기타"],other:10},
 {k:"when",t:"시점 (1가지 시점만 체크)",req:1,o:["(의사) 진료 전","의약품 투여 전","혈액제제 투여 전","검사 시행 전","처치 및 시술 전","접수 전","이송 전","기타"],other:8,wide:1},
 {k:"ask",t:"환자참여 (이름을 개방형 질문하였는가)",req:1,o:["개방형 질문","폐쇄형 질문","미시행","의사소통 어려운 환자 (무의식 포함)"],wide:1},
@@ -133,13 +124,13 @@ const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(recs))}catch(e){}
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 function build(){
  $("date").value=today();
- $("fields").innerHTML=F.map(f=>`<section class="c"><h2>${f.t}${f.req?"<i>*</i>":""}</h2><div class="opts${f.wide?" w":""}" data-k="${f.k}">${f.o.map((o,i)=>`<button type="button" class="opt" aria-pressed="false" data-v="${i+1}"><b>${i+1}</b>${o}</button>`).join("")}</div>${f.sub?'<div class="chips" id="subs" hidden></div>':""}${f.extra?`<input type="text" id="${f.extra.k}" placeholder="${f.extra.ph}" hidden>`:""}${f.other?`<input type="text" id="o_${f.k}" placeholder="기타 내용 입력" hidden>`:""}</section>`).join("");
- $("subs").onclick=e=>{const b=e.target.closest(".opt");if(!b)return;S.sub=b.dataset.v;$("subs").querySelectorAll(".opt").forEach(x=>x.setAttribute("aria-pressed",x===b));$("err").textContent=""};
+ $("fields").innerHTML=F.map(f=>`<section class="c"><h2>${f.t}${f.req?"<i>*</i>":""}</h2><div class="opts${f.wide?" w":""}" data-k="${f.k}">${f.o.map((o,i)=>`<button type="button" class="opt" aria-pressed="false" data-v="${i+1}"><b>${i+1}</b>${o}</button>`).join("")}</div>${f.sub?'<div class="chips" id="subs" hidden></div><input type="text" id="subtxt" hidden>':""}${f.extra?`<input type="text" id="${f.extra.k}" placeholder="${f.extra.ph}" hidden>`:""}${f.other?`<input type="text" id="o_${f.k}" placeholder="기타 내용 입력" hidden>`:""}</section>`).join("");
+ $("subs").onclick=e=>{const b=e.target.closest(".opt");if(!b)return;S.sub=b.dataset.v;{const t=(F[0].subTxt[S.place]||{})[S.sub],i=$("subtxt");i.hidden=!t;i.placeholder=t||"";if(!t)i.value=""}$("subs").querySelectorAll(".opt").forEach(x=>x.setAttribute("aria-pressed",x===b));$("err").textContent=""};
  document.querySelectorAll(".opts").forEach(g=>g.onclick=e=>{
   const b=e.target.closest(".opt");if(!b)return;const k=g.dataset.k,f=F.find(x=>x.k===k);
   S[k]=+b.dataset.v;g.querySelectorAll(".opt").forEach(x=>x.setAttribute("aria-pressed",x===b));
   if(f.other){const i=$("o_"+k);i.hidden=S[k]!==f.other}
-  if(k==="place"){S.sub=null;const l=f.sub[S.place],c=$("subs"),d=$("detail");d.value="";if(l){c.hidden=false;d.hidden=true;c.innerHTML=l.map(x=>`<button type="button" class="opt" aria-pressed="false" data-v="${x}">${x}</button>`).join("")}else{c.hidden=true;c.innerHTML="";d.hidden=true}}
+  if(k==="place"){S.sub=null;const l=f.sub[S.place],c=$("subs"),d=$("detail");d.value="";$("subtxt").hidden=true;$("subtxt").value="";if(l){c.hidden=false;d.hidden=true;c.innerHTML=l.map(x=>`<button type="button" class="opt" aria-pressed="false" data-v="${x}">${x}</button>`).join("")}else{c.hidden=true;c.innerHTML="";d.hidden=true}}
   $("err").textContent="";});
 }
 const RS=["호명(폐쇄형 질의방법)하여 확인","입원환자 등록번호 미확인","대조물(전산화면, 투약라벨, 환자의무기록 등)과 대조 미시행"];
@@ -152,7 +143,7 @@ function saveRec(r){if(editId){const i=recs.findIndex(x=>x.id===editId);if(i>-1)
 function loadRec(r){
  reset();editId=r.id;ui();$("date").value=r.date;
  F.forEach(f=>{const b=document.querySelector('.opts[data-k="'+f.k+'"] .opt[data-v="'+r[f.k]+'"]');if(b)b.click()});
- if(r.detail){const c=[...document.querySelectorAll("#subs .opt")].find(x=>x.dataset.v===r.detail);if(c)c.click();else $("detail").value=r.detail}
+ if(r.detail){const m=r.detail.match(/^(.+?)\((.*)\)$/),lb=m?m[1]:r.detail,c=[...document.querySelectorAll("#subs .opt")].find(x=>x.dataset.v===lb);if(c){c.click();if(m)$("subtxt").value=m[2]}else $("detail").value=r.detail}
  ["place","job","when"].forEach(k=>{if(r[k+"Other"])$("o_"+k).value=r[k+"Other"]});
  R=[...(r.rs||[])];document.querySelectorAll("#rs .opt").forEach(x=>x.setAttribute("aria-pressed",R.includes(+x.dataset.v)));
  $("memo").value=r.memo||"";$("fb").value=r.fb||"";
@@ -225,11 +216,18 @@ $("xls").onclick=async()=>{
  if(!dl){await ask("이 화면에서는 파일 저장을 사용할 수 없습니다. ‘전체 복사’를 이용해 주세요.",1);return}
  try{await formXlsx(dl)}catch(e){if(!e||e.code!=="declined")await ask("파일을 저장하지 못했습니다. ‘전체 복사’를 이용해 주세요.",1)}
 };
+const bkData=()=>JSON.stringify({app:"pid-monitor-2026",v:2,saved:new Date().toISOString(),recs});
+function bkMerge(txt){let o;try{o=JSON.parse(txt)}catch(e){return -1}const a=Array.isArray(o)?o:o&&o.recs;if(!Array.isArray(a))return -1;const ids=new Set(recs.map(r=>r.id));let n=0;a.forEach(r=>{if(r&&r.id&&r.date&&!ids.has(r.id)){if(!r.v){if(r.place>=10)r.place++;r.v=2}recs.push(r);ids.add(r.id);n++}});recs.sort((x,y)=>y.id-x.id);persist();render();return n}
+$("bkSave").onclick=async()=>{let dl=null;try{dl=window.claude&&await window.claude.use("downloads")}catch(e){}if(!dl){await ask("이 화면에서는 파일 저장을 사용할 수 없습니다. ‘백업 내용 복사’를 이용해 주세요.",1);return}try{await dl.save({filename:"환자확인_백업_"+today()+".json",data:bkData()})}catch(e){if(!e||e.code!=="declined")await ask("파일을 저장하지 못했습니다. ‘백업 내용 복사’를 이용해 주세요.",1)}};
+$("bkLoad").onclick=()=>$("bkFile").click();
+$("bkFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const n=bkMerge(await f.text());await ask(n<0?"백업 파일을 읽을 수 없습니다.":n+"건을 불러왔습니다.",1)};
+$("bkCopy").onclick=async()=>{const t=$("bkText");t.value=bkData();try{await navigator.clipboard.writeText(t.value);$("bkCopy").textContent="복사됨"}catch(e){t.focus();t.select();$("bkCopy").textContent="내용을 길게 눌러 복사"}setTimeout(()=>$("bkCopy").textContent="백업 내용 복사",2500)};
+$("bkPaste").onclick=async()=>{const n=bkMerge($("bkText").value.trim());if(n>=0)$("bkText").value="";await ask(n<0?"붙여넣은 내용을 읽을 수 없습니다.":n+"건을 불러왔습니다.",1)};
 $("save").onclick=()=>{
  const miss=F.filter(f=>f.req&&!S[f.k]).map(f=>f.t.split(" (")[0]);
  if(S.place&&F[0].sub[S.place]&&!S.sub)miss.push("상세장소");
  if(miss.length){$("err").textContent="선택하지 않은 항목: "+miss.join(", ");return}
- const r={v:2,id:Date.now(),rs:[...R].sort(),date:$("date").value,detail:S.sub||$("detail").value.trim(),memo:$("memo").value.trim(),fb:$("fb").value.trim(),...S};
+ const r={v:2,id:Date.now(),rs:[...R].sort(),date:$("date").value,detail:S.sub?S.sub+(!$("subtxt").hidden&&$("subtxt").value.trim()?"("+$("subtxt").value.trim()+")":""):$("detail").value.trim(),memo:$("memo").value.trim(),fb:$("fb").value.trim(),...S};
  ["place","job","when"].forEach(k=>{const f=F.find(x=>x.k===k);if(S[k]===f.other)r[k+"Other"]=$("o_"+k).value.trim()});
  saveRec(r);persist();reset();window.scrollTo(0,0);show(2);
 };
