@@ -72,7 +72,7 @@ textarea.out{font-size:12px;min-height:110px}
 </style>
 </head>
 <body>
-<header><h1>2026 환자확인 모니터링 기록지</h1><div class="hq">- 시화병원 QI팀</div></header>
+<header><h1>2027 환자확인 모니터링 기록지</h1><div class="hq">- 시화병원 QI팀</div></header>
 <main>
 <div class="tabs" role="tablist">
 <button role="tab" id="t1" aria-selected="true">새 기록</button>
@@ -115,7 +115,7 @@ const F=[
 {k:"match",t:"환자·직원 정보 대조하여 확인",req:1,o:["대조하여 확인","대조군 없음","미시행"],wide:1},
 {k:"ok",t:"정확한 환자 확인 시행 여부",req:1,o:["정확","부정확","미시행"],wide:1}
 ];
-const KEY="pid-monitor-2026";
+const KEY="pid-monitor-2027";
 let S={},recs=[];
 try{recs=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){recs=[]}
 recs.forEach(r=>{if(!r.v){if(r.place>=10)r.place++;r.v=2}});
@@ -194,7 +194,7 @@ async function formXlsx(dl){
  ws.columns=[6,14,8,12,8,10,14,16,20,14,30,38].map(width=>({width}));
  const th={style:"thin"},bd={top:th,left:th,bottom:th,right:th},C={vertical:"middle",horizontal:"center",wrapText:true},Lf={vertical:"middle",horizontal:"left",wrapText:true},fill=a=>({type:"pattern",pattern:"solid",fgColor:{argb:a}});
  const line=(t,h,al)=>{const r=ws.addRow([t]);ws.mergeCells(r.number,1,r.number,12);r.height=h;const c=r.getCell(1);c.alignment=al||Lf;c.font={size:10};return r};
- line("2026년 환자확인 모니터링 기록지",30,C).getCell(1).font={bold:true,size:16};
+ line("2027년 환자확인 모니터링 기록지",30,C).getCell(1).font={bold:true,size:16};
  
  
  
